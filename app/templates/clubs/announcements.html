@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}公告列表 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item active">公告列表</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-megaphone text-primary"></i> 公告列表
+                </h5>
+                {% if user_role == 'president' or user_role == 'admin' %}
+                <a href="{{ url_for('clubs.create_announcement', club_id=club.id) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> 发布公告
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if announcements %}
+                <div class="list-group">
+                    {% for announcement in announcements %}
+                    <div class="list-group-item list-group-item-action {% if announcement.is_pinned %}list-group-item-warning{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    {% if announcement.is_pinned %}
+                                    <i class="bi bi-pin-fill text-danger"></i>
+                                    <span class="badge bg-danger">置顶</span>
+                                    {% endif %}
+                                    {{ announcement.title }}
+                                </h6>
+                                <p class="text-muted small mb-1">
+                                    <i class="bi bi-person-circle"></i> {{ announcement.author.real_name or announcement.author.username }}
+                                    <span class="ms-3">
+                                        <i class="bi bi-clock"></i> {{ announcement.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </span>
+                                </p>
+                                <p class="mb-0 small">{{ announcement.content[:150] if announcement.content else '' }}{% if announcement.content and announcement.content|length > 150 %}...{% endif %}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                    <br>暂无公告
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
