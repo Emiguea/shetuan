@@ -61,12 +61,12 @@
                 <div class="row">
                     <div class="col-md-6">
                         <p><strong>学分类型：</strong>{{ event.credit_type.name if event.credit_type else '未分类' }}</p>
-                        <p><strong>基础学分：</strong>{{ event.base_credits }} 学分</p>
-                        <p><strong>每小时学分：</strong>{{ event.credit_per_hour }} 学分/小时</p>
+                        <p><strong>基础学分：</strong>{{ "%.2f"|format(event.base_credits) }} 学分</p>
+                        <p><strong>每小时学分：</strong>{{ "%.2f"|format(event.credit_per_hour) }} 学分/小时</p>
                     </div>
                     <div class="col-md-6">
-                        <p><strong>最低学分：</strong>{{ event.min_credits }} 学分</p>
-                        <p><strong>最高学分：</strong>{{ event.max_credits or '无限制' }}</p>
+                        <p><strong>最低学分：</strong>{{ "%.2f"|format(event.min_credits) }} 学分</p>
+                        <p><strong>最高学分：</strong>{{ event.max_credits and "%.2f"|format(event.max_credits) or '无限制' }}</p>
                         <p><strong>签到要求：</strong>{{ '需要签到签退' if event.requires_check_in_out else '按活动时长计算' }}</p>
                     </div>
                 </div>
@@ -94,6 +94,7 @@
             </div>
             <div class="card-body">
                 <form method="POST" action="{{ url_for('events.update_status', club_id=club.id, event_id=event.id) }}" class="row g-3 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="col-md-6">
                         <label for="status" class="form-label">更新活动状态</label>
                         <select class="form-select" id="status" name="status">
@@ -110,6 +111,7 @@
                 
                 {% if event.status == 'completed' or event.status == 'active' %}
                 <form method="POST" action="{{ url_for('events.submit_results', club_id=club.id, event_id=event.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label for="results" class="form-label">活动成果归档</label>
                         <textarea class="form-control" id="results" name="results" rows="4" placeholder="记录活动成果、总结等...">{{ event.results or '' }}</textarea>
@@ -124,6 +126,7 @@
                 <hr>
                 <div class="d-grid gap-2">
                     <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}" onsubmit="return confirm('确定要为所有参与者计算学分吗？');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-primary w-100">
                             <i class="bi bi-calculator"></i> 计算并生成学分记录
                         </button>
@@ -157,6 +160,7 @@
                 </div>
                 {% if not user_registration.checked_in and event.status in ['planned', 'active'] %}
                 <form method="POST" action="{{ url_for('events.cancel', club_id=club.id, event_id=event.id) }}" onsubmit="return confirm('确定要取消报名吗？');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-outline-danger w-100">
                         <i class="bi bi-x-circle"></i> 取消报名
                     </button>
@@ -166,6 +170,7 @@
                     {% if user_role %}
                         {% if event.status in ['planned', 'active'] %}
                         <form method="POST" action="{{ url_for('events.register', club_id=club.id, event_id=event.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-primary w-100">
                                 <i class="bi bi-person-plus"></i> 立即报名
                             </button>
@@ -212,6 +217,7 @@
                             <div class="d-flex gap-1">
                                 {% if (user_role == 'president' or user_role == 'admin') and not reg.checked_in and event.status in ['planned', 'active'] %}
                                 <form method="POST" action="{{ url_for('events.checkin', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-sm btn-outline-success">
                                         签到
                                     </button>
@@ -219,6 +225,7 @@
                                 {% endif %}
                                 {% if (user_role == 'president' or user_role == 'admin') and reg.checked_in and not reg.checked_out and event.status in ['active'] %}
                                 <form method="POST" action="{{ url_for('events.checkout', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-sm btn-outline-info">
                                         签退
                                     </button>
@@ -227,7 +234,7 @@
                             </div>
                         </div>
                         {% if reg.actual_hours %}
-                        <small class="text-muted">实际参与时长: {{ reg.actual_hours }} 小时</small>
+                        <small class="text-muted">实际参与时长: {{ "%.2f"|format(reg.actual_hours) }} 小时</small>
                         {% endif %}
                     </div>
                     {% endfor %}

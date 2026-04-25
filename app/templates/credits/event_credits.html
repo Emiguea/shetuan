@@ -63,9 +63,9 @@
             <div class="card-body">
                 {% if event.credit_type_id %}
                 <p><strong>学分类型：</strong>{{ event.credit_type.name if event.credit_type else '未分类' }}</p>
-                <p><strong>基础学分：</strong>{{ event.base_credits }} 学分</p>
-                <p><strong>每小时学分：</strong>{{ event.credit_per_hour }} 学分/小时</p>
-                <p><strong>最低学分：</strong>{{ event.min_credits }} 学分</p>
+                <p><strong>基础学分：</strong>{{ "%.2f"|format(event.base_credits) }} 学分</p>
+                <p><strong>每小时学分：</strong>{{ "%.2f"|format(event.credit_per_hour) }} 学分/小时</p>
+                <p><strong>最低学分：</strong>{{ "%.2f"|format(event.min_credits) }} 学分</p>
                 <p><strong>最高学分：</strong>{{ event.max_credits or '无限制' }}</p>
                 <p><strong>签到要求：</strong>{{ '需要签到签退' if event.requires_check_in_out else '按活动时长计算' }}</p>
                 {% else %}
@@ -96,7 +96,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="card-title mb-0 opacity-75">总发放学分</h6>
-                        <h2 class="mb-0">{{ credit_records|sum(attribute='credits_earned') }}</h2>
+                        <h2 class="mb-0">{{ "%.2f"|format(credit_records|sum(attribute='credits_earned')) }}</h2>
                     </div>
                     <i class="bi bi-star" style="font-size: 3rem; opacity: 0.5;"></i>
                 </div>
@@ -114,6 +114,7 @@
                 </h5>
                 {% if event.status == 'completed' and event.credit_type_id %}
                 <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}" onsubmit="return confirm('确定要为所有参与者计算学分吗？');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-sm btn-primary">
                         <i class="bi bi-calculator"></i> 重新计算学分
                     </button>
@@ -152,10 +153,10 @@
                                     {{ record.check_out_at.strftime('%Y-%m-%d %H:%M') if record.check_out_at else '-' }}
                                 </td>
                                 <td>
-                                    {{ record.attendance_hours or 0 }} 小时
+                                    {{ "%.2f"|format(record.attendance_hours or 0) }} 小时
                                 </td>
                                 <td>
-                                    <span class="text-primary fw-bold">{{ record.credits_earned }}</span>
+                                    <span class="text-primary fw-bold">{{ "%.2f"|format(record.credits_earned) }}</span>
                                 </td>
                                 <td>
                                     {% if record.status == 'approved' %}
@@ -185,6 +186,7 @@
                     {% if event.status == 'completed' and event.credit_type_id %}
                     <p class="text-muted small">活动已完成，请点击上方按钮为参与者计算学分</p>
                     <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-primary mt-3">
                             <i class="bi bi-calculator"></i> 计算并生成学分记录
                         </button>

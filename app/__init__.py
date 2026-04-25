@@ -1,6 +1,7 @@
 from flask import Flask, request, make_response
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
+from flask_wtf.csrf import CSRFProtect
 from config import config
 import html
 import re
@@ -9,6 +10,7 @@ db = SQLAlchemy()
 login_manager = LoginManager()
 login_manager.login_view = 'auth.login'
 login_manager.login_message = '请先登录以访问此页面。'
+csrf = CSRFProtect()
 
 def sanitize_html(text):
     if text is None:
@@ -57,6 +59,7 @@ def create_app(config_name='default'):
 
     db.init_app(app)
     login_manager.init_app(app)
+    csrf.init_app(app)
     
     add_security_headers(app)
     
