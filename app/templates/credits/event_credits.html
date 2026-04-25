@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}活动学分详情 - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('events.list', club_id=club.id) }}">活动列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('events.detail', club_id=club.id, event_id=event.id) }}">{{ event.title }}</a></li>
+                <li class="breadcrumb-item active">学分详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h1 class="h3">
+            <i class="bi bi-award text-primary"></i> 活动学分详情
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card card-shadow mb-4">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle text-primary"></i> 活动信息
+                </h5>
+            </div>
+            <div class="card-body">
+                <p><strong>活动名称：</strong>{{ event.title }}</p>
+                <p><strong>活动状态：</strong>
+                    <span class="badge 
+                        {% if event.status == 'planned' %}badge-planned
+                        {% elif event.status == 'active' %}badge-active
+                        {% elif event.status == 'completed' %}badge-completed
+                        {% else %}bg-danger{% endif %}">
+                        {% if event.status == 'planned' %}计划中
+                        {% elif event.status == 'active' %}进行中
+                        {% elif event.status == 'completed' %}已完成
+                        {% else %}已取消{% endif %}
+                    </span>
+                </p>
+                <p><strong>开始时间：</strong>{{ event.start_time.strftime('%Y-%m-%d %H:%M') if event.start_time else '待定' }}</p>
+                <p><strong>结束时间：</strong>{{ event.end_time.strftime('%Y-%m-%d %H:%M') if event.end_time else '待定' }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-shadow mb-4">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-gear text-primary"></i> 学分设置
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if event.credit_type_id %}
+                <p><strong>学分类型：</strong>{{ event.credit_type.name if event.credit_type else '未分类' }}</p>
+                <p><strong>基础学分：</strong>{{ event.base_credits }} 学分</p>
+                <p><strong>每小时学分：</strong>{{ event.credit_per_hour }} 学分/小时</p>
+                <p><strong>最低学分：</strong>{{ event.min_credits }} 学分</p>
+                <p><strong>最高学分：</strong>{{ event.max_credits or '无限制' }}</p>
+                <p><strong>签到要求：</strong>{{ '需要签到签退' if event.requires_check_in_out else '按活动时长计算' }}</p>
+                {% else %}
+                <p class="text-muted">该活动未设置学分</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card card-shadow mb-4 bg-gradient-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 opacity-75">已生成学分记录</h6>
+                        <h2 class="mb-0">{{ credit_records|length }}</h2>
+                    </div>
+                    <i class="bi bi-journal-check" style="font-size: 3rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-shadow mb-4 bg-gradient-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 opacity-75">总发放学分</h6>
+                        <h2 class="mb-0">{{ credit_records|sum(attribute='credits_earned') }}</h2>
+                    </div>
+                    <i class="bi bi-star" style="font-size: 3rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-people text-primary"></i> 参与者学分明细
+                </h5>
+                {% if event.status == 'completed' and event.credit_type_id %}
+                <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}" onsubmit="return confirm('确定要为所有参与者计算学分吗？');">
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-calculator"></i> 重新计算学分
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if credit_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>参与者</th>
+                                <th>学号</th>
+                                <th>签到时间</th>
+                                <th>签退时间</th>
+                                <th>实际参与时长</th>
+                                <th>获得学分</th>
+                                <th>状态</th>
+                                <th>第二课堂</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in credit_records %}
+                            <tr>
+                                <td>
+                                    <strong>{{ record.user.real_name or record.user.username }}</strong>
+                                </td>
+                                <td>
+                                    {{ record.user.student_id or '-' }}
+                                </td>
+                                <td>
+                                    {{ record.check_in_at.strftime('%Y-%m-%d %H:%M') if record.check_in_at else '-' }}
+                                </td>
+                                <td>
+                                    {{ record.check_out_at.strftime('%Y-%m-%d %H:%M') if record.check_out_at else '-' }}
+                                </td>
+                                <td>
+                                    {{ record.attendance_hours or 0 }} 小时
+                                </td>
+                                <td>
+                                    <span class="text-primary fw-bold">{{ record.credits_earned }}</span>
+                                </td>
+                                <td>
+                                    {% if record.status == 'approved' %}
+                                    <span class="badge bg-success">已批准</span>
+                                    {% elif record.status == 'pending' %}
+                                    <span class="badge bg-warning">待审核</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">已拒绝</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.submitted_to_second_classroom %}
+                                    <span class="badge bg-info">已提交</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">未提交</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">暂无学分记录</p>
+                    {% if event.status == 'completed' and event.credit_type_id %}
+                    <p class="text-muted small">活动已完成，请点击上方按钮为参与者计算学分</p>
+                    <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}">
+                        <button type="submit" class="btn btn-primary mt-3">
+                            <i class="bi bi-calculator"></i> 计算并生成学分记录
+                        </button>
+                    </form>
+                    {% elif not event.credit_type_id %}
+                    <p class="text-muted small">该活动未设置学分，请在创建活动时选择学分类型</p>
+                    {% else %}
+                    <p class="text-muted small">请等待活动结束后再计算学分</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

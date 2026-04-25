@@ -1,5 +1,5 @@
 from app import create_app, db
-from app.models import User, Club, Membership
+from app.models import User, Club, Membership, CreditType
 
 app = create_app('development')
 
@@ -66,6 +66,40 @@ with app.app_context():
     )
     
     db.session.add_all([membership1, membership2])
+    db.session.flush()
+    
+    print('创建学分类型...')
+    credit_type1 = CreditType(
+        name='文体活动',
+        description='参与文艺、体育类活动获得的学分',
+        credit_rule='基础学分1学分 + 每小时0.5学分，最低1学分，最高3学分'
+    )
+    
+    credit_type2 = CreditType(
+        name='学术讲座',
+        description='参与学术讲座、报告、研讨会等获得的学分',
+        credit_rule='每参与1次获得1学分，最高2学分'
+    )
+    
+    credit_type3 = CreditType(
+        name='志愿服务',
+        description='参与志愿服务、社会实践等获得的学分',
+        credit_rule='每小时1学分，最低1学分，最高4学分'
+    )
+    
+    credit_type4 = CreditType(
+        name='社团工作',
+        description='参与社团管理、组织工作获得的学分',
+        credit_rule='基础学分2学分 + 每组织1次活动加1学分，最高5学分'
+    )
+    
+    credit_type5 = CreditType(
+        name='竞赛获奖',
+        description='参与各类竞赛获奖获得的学分',
+        credit_rule='一等奖3学分，二等奖2学分，三等奖1学分'
+    )
+    
+    db.session.add_all([credit_type1, credit_type2, credit_type3, credit_type4, credit_type5])
     db.session.commit()
     
     print('')

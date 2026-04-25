@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from datetime import datetime
 from app import db
-from app.models import Club, Event, EventRegistration, User, Membership
+from app.models import Club, Event, EventRegistration, User, Membership, CreditType
 from app.security import (
     validate_event_title, validate_event_location, validate_event_description,
     validate_event_results, validate_max_participants,
@@ -45,6 +45,8 @@ def create(club_id):
     if not current_user.has_club_permission(club_id, 'manage_events'):
         abort(403)
     
+    credit_types = CreditType.query.filter_by(is_active=True).all()
+    
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         description = request.form.get('description', '').strip()
@@ -53,6 +55,13 @@ def create(club_id):
         start_time_str = request.form.get('start_time')
         end_time_str = request.form.get('end_time')
         registration_deadline_str = request.form.get('registration_deadline')
+        
+        credit_type_id = request.form.get('credit_type_id')
+        base_credits = request.form.get('base_credits', '0')
+        credit_per_hour = request.form.get('credit_per_hour', '0')
+        min_credits = request.form.get('min_credits', '0')
+        max_credits = request.form.get('max_credits')
+        requires_check_in_out = request.form.get('requires_check_in_out', 'true') == 'true'
         
         valid, msg = validate_event_title(title)
         if not valid:
@@ -94,7 +103,13 @@ def create(club_id):
             max_participants=int(max_participants) if max_participants and max_participants.strip() else None,
             start_time=start_time,
             end_time=end_time,
-            registration_deadline=registration_deadline
+            registration_deadline=registration_deadline,
+            credit_type_id=int(credit_type_id) if credit_type_id else None,
+            base_credits=float(base_credits) if base_credits else 0,
+            credit_per_hour=float(credit_per_hour) if credit_per_hour else 0,
+            min_credits=float(min_credits) if min_credits else 0,
+            max_credits=float(max_credits) if max_credits else None,
+            requires_check_in_out=requires_check_in_out
         )
         
         db.session.add(event)
@@ -103,7 +118,7 @@ def create(club_id):
         flash('活动创建成功！', 'success')
         return redirect(url_for('events.detail', club_id=club_id, event_id=event.id))
     
-    return render_template('events/create.html', club=club)
+    return render_template('events/create.html', club=club, credit_types=credit_types)
 
 @events.route('/<int:club_id>/<int:event_id>')
 def detail(club_id, event_id):
@@ -227,6 +242,39 @@ def checkin(club_id, event_id, reg_id):
     db.session.commit()
     
     flash('签到成功。', 'success')
+    return redirect(url_for('events.detail', club_id=club_id, event_id=event_id))
+
+@events.route('/<int:club_id>/<int:event_id>/checkout/<int:reg_id>', methods=['POST'])
+@login_required
+def checkout(club_id, event_id, reg_id):
+    club = Club.query.get_or_404(club_id)
+    
+    if not current_user.has_club_permission(club_id, 'manage_events'):
+        abort(403)
+    
+    registration = EventRegistration.query.get_or_404(reg_id)
+    
+    if registration.event_id != event_id:
+        abort(404)
+    
+    if not registration.checked_in:
+        flash('该成员尚未签到，无法签退。', 'warning')
+        return redirect(url_for('events.detail', club_id=club_id, event_id=event_id))
+    
+    if registration.checked_out:
+        flash('该成员已签退。', 'warning')
+        return redirect(url_for('events.detail', club_id=club_id, event_id=event_id))
+    
+    registration.checked_out = True
+    registration.checked_out_at = datetime.utcnow()
+    
+    if registration.checked_in_at and registration.checked_out_at:
+        duration = registration.checked_out_at - registration.checked_in_at
+        registration.actual_hours = round(duration.total_seconds() / 3600, 2)
+    
+    db.session.commit()
+    
+    flash('签退成功。', 'success')
     return redirect(url_for('events.detail', club_id=club_id, event_id=event_id))
 
 @events.route('/<int:club_id>/<int:event_id>/update_status', methods=['POST'])

@@ -86,6 +86,9 @@ def create_app(config_name='default'):
     from app.finances import finances as finances_blueprint
     app.register_blueprint(finances_blueprint, url_prefix='/finances')
 
+    from app.credits import credits as credits_blueprint
+    app.register_blueprint(credits_blueprint, url_prefix='/credits')
+
     return app
 
 from app import models

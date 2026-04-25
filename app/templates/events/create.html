@@ -45,6 +45,54 @@
                             <input type="datetime-local" class="form-control" id="registration_deadline" name="registration_deadline">
                         </div>
                     </div>
+                    
+                    <hr>
+                    
+                    <h6 class="mb-3"><i class="bi bi-award"></i> 学分设置（可选）</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="credit_type_id" class="form-label">学分类型</label>
+                            <select class="form-select" id="credit_type_id" name="credit_type_id">
+                                <option value="">不计算学分</option>
+                                {% for ct in credit_types %}
+                                <option value="{{ ct.id }}">{{ ct.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">选择后将自动为参与活动的成员计算学分</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="requires_check_in_out" class="form-label">签到签退要求</label>
+                            <select class="form-select" id="requires_check_in_out" name="requires_check_in_out">
+                                <option value="true" selected>需要签到签退（按时长计算）</option>
+                                <option value="false">不需要（按活动时长计算）</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="base_credits" class="form-label">基础学分</label>
+                            <input type="number" class="form-control" id="base_credits" name="base_credits" min="0" step="0.5" value="0" placeholder="例如: 1">
+                            <div class="form-text">参与即得的学分数</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="credit_per_hour" class="form-label">每小时学分</label>
+                            <input type="number" class="form-control" id="credit_per_hour" name="credit_per_hour" min="0" step="0.1" value="0" placeholder="例如: 0.5">
+                            <div class="form-text">按时长计算的学分</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="min_credits" class="form-label">最低学分</label>
+                            <input type="number" class="form-control" id="min_credits" name="min_credits" min="0" step="0.5" value="0" placeholder="例如: 0.5">
+                            <div class="form-text">确保最少获得的学分</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="max_credits" class="form-label">最高学分</label>
+                            <input type="number" class="form-control" id="max_credits" name="max_credits" min="0" step="0.5" placeholder="例如: 3">
+                            <div class="form-text">限制最多获得的学分（留空不限制）</div>
+                        </div>
+                    </div>
+                    
                     <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                         <a href="{{ url_for('events.list', club_id=club.id) }}" class="btn btn-outline-secondary">
                             <i class="bi bi-arrow-left"></i> 取消

@@ -55,6 +55,23 @@
                     </div>
                 </div>
                 
+                {% if event.credit_type_id %}
+                <hr>
+                <h6><i class="bi bi-award text-primary"></i> 学分设置</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>学分类型：</strong>{{ event.credit_type.name if event.credit_type else '未分类' }}</p>
+                        <p><strong>基础学分：</strong>{{ event.base_credits }} 学分</p>
+                        <p><strong>每小时学分：</strong>{{ event.credit_per_hour }} 学分/小时</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>最低学分：</strong>{{ event.min_credits }} 学分</p>
+                        <p><strong>最高学分：</strong>{{ event.max_credits or '无限制' }}</p>
+                        <p><strong>签到要求：</strong>{{ '需要签到签退' if event.requires_check_in_out else '按活动时长计算' }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                
                 {% if event.description %}
                 <h6>活动简介</h6>
                 <p>{{ event.description }}</p>
@@ -101,6 +118,20 @@
                         <i class="bi bi-save"></i> 保存成果
                     </button>
                 </form>
+                {% endif %}
+                
+                {% if event.credit_type_id and event.status == 'completed' %}
+                <hr>
+                <div class="d-grid gap-2">
+                    <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}" onsubmit="return confirm('确定要为所有参与者计算学分吗？');">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-calculator"></i> 计算并生成学分记录
+                        </button>
+                    </form>
+                    <a href="{{ url_for('credits.event_credits', event_id=event.id) }}" class="btn btn-outline-info w-100">
+                        <i class="bi bi-award"></i> 查看学分详情
+                    </a>
+                </div>
                 {% endif %}
             </div>
         </div>
@@ -166,20 +197,37 @@
                 {% if registrations %}
                 <div class="list-group list-group-flush">
                     {% for reg in registrations %}
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-person-circle"></i> 
-                            {{ reg.user.real_name or reg.user.username }}
-                            {% if reg.checked_in %}
-                            <span class="badge bg-success ms-2">已签到</span>
-                            {% endif %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-person-circle"></i> 
+                                {{ reg.user.real_name or reg.user.username }}
+                                {% if reg.checked_in %}
+                                <span class="badge bg-success ms-2">已签到</span>
+                                {% endif %}
+                                {% if reg.checked_out %}
+                                <span class="badge bg-info ms-1">已签退</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex gap-1">
+                                {% if (user_role == 'president' or user_role == 'admin') and not reg.checked_in and event.status in ['planned', 'active'] %}
+                                <form method="POST" action="{{ url_for('events.checkin', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        签到
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if (user_role == 'president' or user_role == 'admin') and reg.checked_in and not reg.checked_out and event.status in ['active'] %}
+                                <form method="POST" action="{{ url_for('events.checkout', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-info">
+                                        签退
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </div>
-                        {% if (user_role == 'president' or user_role == 'admin') and not reg.checked_in and event.status in ['planned', 'active'] %}
-                        <form method="POST" action="{{ url_for('events.checkin', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
-                            <button type="submit" class="btn btn-sm btn-outline-success">
-                                签到
-                            </button>
-                        </form>
+                        {% if reg.actual_hours %}
+                        <small class="text-muted">实际参与时长: {{ reg.actual_hours }} 小时</small>
                         {% endif %}
                     </div>
                     {% endfor %}

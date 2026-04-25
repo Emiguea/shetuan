@@ -25,6 +25,8 @@ class User(UserMixin, db.Model):
                                         foreign_keys='Budget.approver_id')
     budget_submissions = db.relationship('Budget', backref='submitted_by', lazy='dynamic',
                                           foreign_keys='Budget.submitted_by_id')
+    credit_records = db.relationship('CreditRecord', backref='user', lazy='dynamic')
+    second_classroom_submissions = db.relationship('SecondClassroomSubmission', backref='user', lazy='dynamic')
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -108,6 +110,18 @@ class Recruitment(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     status = db.Column(db.String(20), default='active')
 
+class CreditType(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(64), unique=True, nullable=False)
+    description = db.Column(db.Text)
+    credit_rule = db.Column(db.Text, nullable=False)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    events = db.relationship('Event', backref='credit_type', lazy='dynamic')
+    credit_records = db.relationship('CreditRecord', backref='credit_type', lazy='dynamic')
+
 class Event(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(256), nullable=False)
@@ -122,8 +136,15 @@ class Event(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     status = db.Column(db.String(20), default='planned')
     results = db.Column(db.Text)
+    credit_type_id = db.Column(db.Integer, db.ForeignKey('credit_type.id'))
+    base_credits = db.Column(db.Float, default=0)
+    credit_per_hour = db.Column(db.Float, default=0)
+    min_credits = db.Column(db.Float, default=0)
+    max_credits = db.Column(db.Float)
+    requires_check_in_out = db.Column(db.Boolean, default=True)
     
     registrations = db.relationship('EventRegistration', backref='event', lazy='dynamic')
+    credit_records = db.relationship('CreditRecord', backref='event', lazy='dynamic')
 
 class EventRegistration(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -132,9 +153,50 @@ class EventRegistration(db.Model):
     registered_at = db.Column(db.DateTime, default=datetime.utcnow)
     checked_in = db.Column(db.Boolean, default=False)
     checked_in_at = db.Column(db.DateTime)
+    checked_out = db.Column(db.Boolean, default=False)
+    checked_out_at = db.Column(db.DateTime)
+    actual_hours = db.Column(db.Float)
     status = db.Column(db.String(20), default='registered')
     
     __table_args__ = (db.UniqueConstraint('event_id', 'user_id'), )
+    credit_records = db.relationship('CreditRecord', backref='registration', lazy='dynamic')
+
+class CreditRecord(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=False)
+    registration_id = db.Column(db.Integer, db.ForeignKey('event_registration.id'))
+    credit_type_id = db.Column(db.Integer, db.ForeignKey('credit_type.id'))
+    credits_earned = db.Column(db.Float, nullable=False)
+    attendance_hours = db.Column(db.Float)
+    check_in_at = db.Column(db.DateTime)
+    check_out_at = db.Column(db.DateTime)
+    status = db.Column(db.String(20), default='pending')
+    submitted_to_second_classroom = db.Column(db.Boolean, default=False)
+    submitted_at = db.Column(db.DateTime)
+    second_classroom_reference = db.Column(db.String(128))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (db.UniqueConstraint('user_id', 'event_id'), )
+
+class SecondClassroomSubmission(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    credit_record_id = db.Column(db.Integer, db.ForeignKey('credit_record.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=False)
+    student_id = db.Column(db.String(20))
+    real_name = db.Column(db.String(64))
+    credits_earned = db.Column(db.Float, nullable=False)
+    attendance_hours = db.Column(db.Float)
+    credit_type_name = db.Column(db.String(64))
+    event_title = db.Column(db.String(256))
+    event_date = db.Column(db.DateTime)
+    submission_status = db.Column(db.String(20), default='pending')
+    submission_message = db.Column(db.Text)
+    external_reference = db.Column(db.String(128))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class Expense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
