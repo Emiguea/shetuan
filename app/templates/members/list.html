@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}成员管理 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item active">成员管理</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+{% if pending_requests and (user_role == 'president' or user_role == 'admin') %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-hourglass-split"></i> 待审核的入会申请 ({{ pending_requests|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for membership in pending_requests %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    {{ membership.user.real_name or membership.user.username }}
+                                </h6>
+                                <p class="text-muted small mb-0">
+                                    {% if membership.user.student_id %}
+                                    <span class="me-3"><i class="bi bi-card-text"></i> {{ membership.user.student_id }}</span>
+                                    {% endif %}
+                                    {% if membership.user.phone %}
+                                    <span class="me-3"><i class="bi bi-telephone"></i> {{ membership.user.phone }}</span>
+                                    {% endif %}
+                                    <span><i class="bi bi-clock"></i> 申请时间：{{ membership.joined_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                </p>
+                            </div>
+                            <div class="btn-group">
+                                <form method="POST" action="{{ url_for('members.approve', club_id=club.id, membership_id=membership.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check2"></i> 批准
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('members.reject', club_id=club.id, membership_id=membership.id) }}" class="d-inline ms-1">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="bi bi-x"></i> 拒绝
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-people text-primary"></i> 成员列表 ({{ approved_members|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if approved_members %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>用户名</th>
+                                <th>学号</th>
+                                <th>角色</th>
+                                <th>加入时间</th>
+                                {% if user_role == 'president' or user_role == 'admin' %}
+                                <th>操作</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for membership in approved_members %}
+                            <tr>
+                                <td>{{ membership.user.real_name or '-' }}</td>
+                                <td>{{ membership.user.username }}</td>
+                                <td>{{ membership.user.student_id or '-' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if membership.role == 'president' %}bg-danger
+                                        {% elif membership.role == 'admin' %}bg-warning
+                                        {% else %}bg-secondary{% endif %}">
+                                        {% if membership.role == 'president' %}社长
+                                        {% elif membership.role == 'admin' %}管理员
+                                        {% else %}成员{% endif %}
+                                    </span>
+                                </td>
+                                <td>{{ membership.approved_at.strftime('%Y-%m-%d') if membership.approved_at else '-' }}</td>
+                                {% if user_role == 'president' or user_role == 'admin' %}
+                                <td>
+                                    {% if membership.role != 'president' and membership.user_id != current_user.id %}
+                                    <div class="btn-group">
+                                        {% if user_role == 'president' %}
+                                        <form method="POST" action="{{ url_for('members.update_role', club_id=club.id, membership_id=membership.id) }}" class="d-inline">
+                                            <select name="role" class="form-select form-select-sm d-inline w-auto" onchange="this.form.submit()">
+                                                <option value="member" {% if membership.role == 'member' %}selected{% endif %}>成员</option>
+                                                <option value="admin" {% if membership.role == 'admin' %}selected{% endif %}>管理员</option>
+                                            </select>
+                                        </form>
+                                        {% endif %}
+                                        <form method="POST" action="{{ url_for('members.remove', club_id=club.id, membership_id=membership.id) }}" class="d-inline ms-1" onsubmit="return confirm('确定要移除该成员吗？');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-person-x"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                    <br>暂无成员
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

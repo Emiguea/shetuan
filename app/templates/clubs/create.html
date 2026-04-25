@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}创建社团 - 学生社团管理平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-plus-circle"></i> 创建新社团
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('clubs.create') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">社团名称 *</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                        <div class="form-text">请输入社团的正式名称</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">社团分类</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">请选择分类</option>
+                            <option value="学术科技">学术科技</option>
+                            <option value="文艺体育">文艺体育</option>
+                            <option value="社会实践">社会实践</option>
+                            <option value="志愿服务">志愿服务</option>
+                            <option value="兴趣爱好">兴趣爱好</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">社团简介</label>
+                        <textarea class="form-control" id="description" name="description" rows="5"
+                                  placeholder="请简要介绍社团的宗旨、特色活动等..."></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 提示：创建社团后，您将自动成为该社团的社长。
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('clubs.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2"></i> 创建社团
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
