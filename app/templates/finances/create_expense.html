@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}添加收支记录 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-receipt"></i> 添加收支记录
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('finances.create_expense', club_id=club.id) }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="type" class="form-label">类型 *</label>
+                            <select class="form-select" id="type" name="type" required>
+                                <option value="income">收入</option>
+                                <option value="expense">支出</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="amount" class="form-label">金额 *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" class="form-control" id="amount" name="amount" step="0.01" min="0.01" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">分类</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="">请选择分类</option>
+                                <option value="会费">会费</option>
+                                <option value="活动收入">活动收入</option>
+                                <option value="赞助">赞助</option>
+                                <option value="其他收入">其他收入</option>
+                                <option value="活动支出">活动支出</option>
+                                <option value="宣传费用">宣传费用</option>
+                                <option value="物资采购">物资采购</option>
+                                <option value="场地租赁">场地租赁</option>
+                                <option value="其他支出">其他支出</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="date" class="form-label">日期</label>
+                            <input type="date" class="form-control" id="date" name="date">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">描述</label>
+                        <input type="text" class="form-control" id="description" name="description" placeholder="简要描述这笔收支...">
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('finances.expenses', club_id=club.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存记录
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

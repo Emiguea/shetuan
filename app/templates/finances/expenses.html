@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}收支明细 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('finances.dashboard', club_id=club.id) }}">财务管理</a></li>
+                <li class="breadcrumb-item active">收支明细</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('finances.expenses', club_id=club.id) }}" class="row g-3">
+                    <div class="col-md-2">
+                        <label for="type" class="form-label">类型</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="">全部</option>
+                            <option value="income" {% if type_filter == 'income' %}selected{% endif %}>收入</option>
+                            <option value="expense" {% if type_filter == 'expense' %}selected{% endif %}>支出</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="category" class="form-label">分类</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">全部分类</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">开始日期</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">结束日期</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-2 align-self-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-filter"></i> 筛选
+                        </button>
+                    </div>
+                    <div class="col-md-2 align-self-end text-end">
+                        {% if user_role == 'president' or user_role == 'admin' %}
+                        <a href="{{ url_for('finances.create_expense', club_id=club.id) }}" class="btn btn-success">
+                            <i class="bi bi-plus-circle"></i> 添加记录
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-receipt text-primary"></i> 收支记录
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if expenses %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th>金额</th>
+                                <th>分类</th>
+                                <th>描述</th>
+                                <th>录入人</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%Y-%m-%d') if expense.date else '-' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if expense.type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                        {% if expense.type == 'income' %}收入{% else %}支出{% endif %}
+                                    </span>
+                                </td>
+                                <td class="{% if expense.type == 'income' %}text-success fw-bold{% else %}text-danger fw-bold{% endif %}">
+                                    {% if expense.type == 'income' %}+{% else %}-{% endif %}¥{{ "%.2f"|format(expense.amount) }}
+                                </td>
+                                <td>{{ expense.category or '-' }}</td>
+                                <td>{{ expense.description or '-' }}</td>
+                                <td>{{ expense.recorder.real_name or expense.recorder.username }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                    <br>暂无收支记录
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}学生社团管理平台{% endblock %}
+
+{% block content %}
+<div class="row align-items-center py-5">
+    <div class="col-lg-6">
+        <h1 class="display-4 mb-4">学生社团管理平台</h1>
+        <p class="lead mb-4 text-muted">
+            探索精彩社团，参与丰富活动，开启你的校园社团之旅。
+            在这里，你可以发现志同道合的伙伴，参与各种有趣的社团活动。
+        </p>
+        <div class="d-grid gap-3 d-sm-flex">
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('clubs.list') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-search"></i> 浏览社团
+            </a>
+            <a href="{{ url_for('clubs.create') }}" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> 创建社团
+            </a>
+            {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-person-plus"></i> 立即注册
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-box-arrow-in-right"></i> 登录账号
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6 d-none d-lg-block">
+        <div class="text-center">
+            <i class="bi bi-people-fill" style="font-size: 200px; color: #0d6efd;"></i>
+        </div>
+    </div>
+</div>
+
+{% if clubs %}
+<div class="py-5">
+    <h2 class="mb-4">
+        <i class="bi bi-star-fill text-warning"></i> 热门社团
+    </h2>
+    <div class="row">
+        {% for club in clubs %}
+        <div class="col-md-4 mb-4">
+            <div class="card club-card card-shadow h-100">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-building text-primary"></i> {{ club.name }}
+                    </h5>
+                    <p class="card-text text-muted small">
+                        {% if club.category %}
+                        <span class="badge bg-secondary">{{ club.category }}</span>
+                        {% endif %}
+                    </p>
+                    <p class="card-text">
+                        {{ club.description[:100] if club.description else '暂无介绍' }}
+                    </p>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            <i class="bi bi-person-circle"></i> {{ club.get_member_count() }} 位成员
+                        </small>
+                    </p>
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{{ url_for('clubs.detail', club_id=club.id) }}" class="btn btn-outline-primary btn-sm">
+                        查看详情 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="text-center mt-4">
+        <a href="{{ url_for('clubs.list') }}" class="btn btn-primary">
+            查看更多社团 <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<div class="py-5">
+    <h2 class="mb-4 text-center">平台功能</h2>
+    <div class="row">
+        <div class="col-md-3 mb-4">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="bi bi-megaphone-fill" style="font-size: 48px; color: #0d6efd;"></i>
+                </div>
+                <h5>信息发布</h5>
+                <p class="text-muted small">发布社团公告、招新信息，及时传达社团动态</p>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="bi bi-people-fill" style="font-size: 48px; color: #198754;"></i>
+                </div>
+                <h5>成员管理</h5>
+                <p class="text-muted small">管理成员申请、角色分配、权限控制</p>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="bi bi-calendar-event-fill" style="font-size: 48px; color: #ffc107;"></i>
+                </div>
+                <h5>活动组织</h5>
+                <p class="text-muted small">策划活动、在线报名、签到管理、成果归档</p>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="text-center">
+                <div class="mb-3">
+                    <i class="bi bi-wallet2" style="font-size: 48px; color: #dc3545;"></i>
+                </div>
+                <h5>经费管理</h5>
+                <p class="text-muted small">收支记录、预算审批、财务报表生成</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

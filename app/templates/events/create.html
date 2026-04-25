@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}创建活动 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar-plus"></i> 创建新活动
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('events.create', club_id=club.id) }}">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">活动标题 *</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">活动简介</label>
+                        <textarea class="form-control" id="description" name="description" rows="4"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="location" class="form-label">活动地点</label>
+                        <input type="text" class="form-control" id="location" name="location">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="start_time" class="form-label">开始时间</label>
+                            <input type="datetime-local" class="form-control" id="start_time" name="start_time">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="end_time" class="form-label">结束时间</label>
+                            <input type="datetime-local" class="form-control" id="end_time" name="end_time">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="max_participants" class="form-label">最大参与人数</label>
+                            <input type="number" class="form-control" id="max_participants" name="max_participants" min="1" placeholder="留空则不限制">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="registration_deadline" class="form-label">报名截止时间</label>
+                            <input type="datetime-local" class="form-control" id="registration_deadline" name="registration_deadline">
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('events.list', club_id=club.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check2"></i> 创建活动
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
