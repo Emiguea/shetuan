@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('events.list', club_id=club.id) }}">活动列表</a></li>
+                <li class="breadcrumb-item active">{{ event.title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card card-shadow mb-4">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar-event text-primary"></i> {{ event.title }}
+                    </h5>
+                    <span class="badge 
+                        {% if event.status == 'planned' %}badge-planned
+                        {% elif event.status == 'active' %}badge-active
+                        {% elif event.status == 'completed' %}badge-completed
+                        {% else %}bg-danger{% endif %}">
+                        {% if event.status == 'planned' %}计划中
+                        {% elif event.status == 'active' %}进行中
+                        {% elif event.status == 'completed' %}已完成
+                        {% else %}已取消{% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-geo-alt"></i> 活动地点：</strong>{{ event.location or '待定' }}</p>
+                        <p><strong><i class="bi bi-calendar"></i> 开始时间：</strong>{{ event.start_time.strftime('%Y-%m-%d %H:%M') if event.start_time else '待定' }}</p>
+                        <p><strong><i class="bi bi-calendar-x"></i> 结束时间：</strong>{{ event.end_time.strftime('%Y-%m-%d %H:%M') if event.end_time else '待定' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-person-circle"></i> 组织者：</strong>{{ event.organizer.real_name or event.organizer.username }}</p>
+                        {% if event.max_participants %}
+                        <p><strong><i class="bi bi-people"></i> 报名人数：</strong>{{ event.registrations.count() }} / {{ event.max_participants }}</p>
+                        {% else %}
+                        <p><strong><i class="bi bi-people"></i> 报名人数：</strong>{{ event.registrations.count() }}</p>
+                        {% endif %}
+                        <p><strong><i class="bi bi-clock"></i> 报名截止：</strong>{{ event.registration_deadline.strftime('%Y-%m-%d %H:%M') if event.registration_deadline else '无' }}</p>
+                    </div>
+                </div>
+                
+                {% if event.credit_type_id %}
+                <hr>
+                <h6><i class="bi bi-award text-primary"></i> 学分设置</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>学分类型：</strong>{{ event.credit_type.name if event.credit_type else '未分类' }}</p>
+                        <p><strong>基础学分：</strong>{{ "%.2f"|format(event.base_credits) }} 学分</p>
+                        <p><strong>每小时学分：</strong>{{ "%.2f"|format(event.credit_per_hour) }} 学分/小时</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>最低学分：</strong>{{ "%.2f"|format(event.min_credits) }} 学分</p>
+                        <p><strong>最高学分：</strong>{{ event.max_credits and "%.2f"|format(event.max_credits) or '无限制' }}</p>
+                        <p><strong>签到要求：</strong>{{ '需要签到签退' if event.requires_check_in_out else '按活动时长计算' }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if event.description %}
+                <h6>活动简介</h6>
+                <p>{{ event.description }}</p>
+                {% endif %}
+                
+                {% if event.results %}
+                <hr>
+                <h6>活动成果</h6>
+                <p>{{ event.results }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if user_role == 'president' or user_role == 'admin' %}
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-gear text-primary"></i> 管理操作
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('events.update_status', club_id=club.id, event_id=event.id) }}" class="row g-3 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-6">
+                        <label for="status" class="form-label">更新活动状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="planned" {% if event.status == 'planned' %}selected{% endif %}>计划中</option>
+                            <option value="active" {% if event.status == 'active' %}selected{% endif %}>进行中</option>
+                            <option value="completed" {% if event.status == 'completed' %}selected{% endif %}>已完成</option>
+                            <option value="cancelled" {% if event.status == 'cancelled' %}selected{% endif %}>已取消</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 align-self-end">
+                        <button type="submit" class="btn btn-primary">更新状态</button>
+                    </div>
+                </form>
+                
+                {% if event.status == 'completed' or event.status == 'active' %}
+                <form method="POST" action="{{ url_for('events.submit_results', club_id=club.id, event_id=event.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="results" class="form-label">活动成果归档</label>
+                        <textarea class="form-control" id="results" name="results" rows="4" placeholder="记录活动成果、总结等...">{{ event.results or '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save"></i> 保存成果
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if event.credit_type_id and event.status == 'completed' %}
+                <hr>
+                <div class="d-grid gap-2">
+                    <form method="POST" action="{{ url_for('credits.calculate_event_credits', event_id=event.id) }}" onsubmit="return confirm('确定要为所有参与者计算学分吗？');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-calculator"></i> 计算并生成学分记录
+                        </button>
+                    </form>
+                    <a href="{{ url_for('credits.event_credits', event_id=event.id) }}" class="btn btn-outline-info w-100">
+                        <i class="bi bi-award"></i> 查看学分详情
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-shadow mb-4">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-person-check text-primary"></i> 我的报名
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if user_registration %}
+                <div class="alert {% if user_registration.checked_in %}alert-success{% else %}alert-info{% endif %}">
+                    <strong>状态：</strong>
+                    {% if user_registration.checked_in %}
+                    已签到 <i class="bi bi-check-circle-fill"></i>
+                    {% else %}
+                    已报名，待签到
+                    {% endif %}
+                </div>
+                {% if not user_registration.checked_in and event.status in ['planned', 'active'] %}
+                <form method="POST" action="{{ url_for('events.cancel', club_id=club.id, event_id=event.id) }}" onsubmit="return confirm('确定要取消报名吗？');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-x-circle"></i> 取消报名
+                    </button>
+                </form>
+                {% endif %}
+                {% else %}
+                    {% if user_role %}
+                        {% if event.status in ['planned', 'active'] %}
+                        <form method="POST" action="{{ url_for('events.register', club_id=club.id, event_id=event.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-person-plus"></i> 立即报名
+                            </button>
+                        </form>
+                        {% else %}
+                        <p class="text-muted text-center">该活动已结束或取消，无法报名</p>
+                        {% endif %}
+                    {% else %}
+                        {% if current_user.is_authenticated %}
+                        <p class="text-muted text-center">只有社团成员才能报名活动</p>
+                        {% else %}
+                        <p class="text-muted text-center">请先登录</p>
+                        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary w-100">
+                            登录
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-people text-primary"></i> 报名列表 ({{ registrations|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if registrations %}
+                <div class="list-group list-group-flush">
+                    {% for reg in registrations %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-person-circle"></i> 
+                                {{ reg.user.real_name or reg.user.username }}
+                                {% if reg.checked_in %}
+                                <span class="badge bg-success ms-2">已签到</span>
+                                {% endif %}
+                                {% if reg.checked_out %}
+                                <span class="badge bg-info ms-1">已签退</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex gap-1">
+                                {% if (user_role == 'president' or user_role == 'admin') and not reg.checked_in and event.status in ['planned', 'active'] %}
+                                <form method="POST" action="{{ url_for('events.checkin', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        签到
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if (user_role == 'president' or user_role == 'admin') and reg.checked_in and not reg.checked_out and event.status in ['active'] %}
+                                <form method="POST" action="{{ url_for('events.checkout', club_id=club.id, event_id=event.id, reg_id=reg.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-info">
+                                        签退
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if reg.actual_hours %}
+                        <small class="text-muted">实际参与时长: {{ "%.2f"|format(reg.actual_hours) }} 小时</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">暂无报名</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}申请预算 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-file-earmark-text"></i> 申请预算
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('finances.create_budget', club_id=club.id) }}">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">预算标题 *</label>
+                        <input type="text" class="form-control" id="title" name="title" required
+                               placeholder="例如：2024年春季学期活动预算">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">预算说明</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="简要说明预算用途、背景等..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="total_amount" class="form-label">总金额 *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">¥</span>
+                            <input type="number" class="form-control" id="total_amount" name="total_amount" step="0.01" min="0.01" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="items" class="form-label">预算项目明细</label>
+                        <textarea class="form-control" id="items" name="items" rows="4"
+                                  placeholder="列出具体的预算项目，例如：
+活动场地租赁：500元
+宣传材料：200元
+礼品奖品：300元"></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 提示：预算申请提交后，需要社长审批才能生效。
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('finances.budgets', club_id=club.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-send"></i> 提交申请
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
