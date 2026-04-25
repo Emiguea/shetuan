@@ -2,6 +2,10 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from app import db
 from app.models import User
+from app.security import (
+    validate_username, validate_email, validate_real_name,
+    validate_student_id, validate_phone, sanitize_text
+)
 
 auth = Blueprint('auth', __name__)
 
@@ -11,16 +15,41 @@ def register():
         return redirect(url_for('main.index'))
     
     if request.method == 'POST':
-        username = request.form.get('username')
-        email = request.form.get('email')
+        username = request.form.get('username', '').strip()
+        email = request.form.get('email', '').strip()
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
-        real_name = request.form.get('real_name')
-        student_id = request.form.get('student_id')
-        phone = request.form.get('phone')
+        real_name = request.form.get('real_name', '').strip()
+        student_id = request.form.get('student_id', '').strip()
+        phone = request.form.get('phone', '').strip()
         
         if password != confirm_password:
             flash('两次输入的密码不一致！', 'danger')
+            return redirect(url_for('auth.register'))
+        
+        valid, msg = validate_username(username)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        valid, msg = validate_email(email)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        valid, msg = validate_real_name(real_name)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        valid, msg = validate_student_id(student_id)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        valid, msg = validate_phone(phone)
+        if not valid:
+            flash(msg, 'danger')
             return redirect(url_for('auth.register'))
         
         user = User.query.filter_by(username=username).first()
@@ -36,9 +65,9 @@ def register():
         new_user = User(
             username=username,
             email=email,
-            real_name=real_name,
-            student_id=student_id,
-            phone=phone
+            real_name=real_name if real_name else None,
+            student_id=student_id if student_id else None,
+            phone=phone if phone else None
         )
         new_user.set_password(password)
         
@@ -82,10 +111,40 @@ def logout():
 @login_required
 def profile():
     if request.method == 'POST':
-        current_user.real_name = request.form.get('real_name', current_user.real_name)
-        current_user.email = request.form.get('email', current_user.email)
-        current_user.student_id = request.form.get('student_id', current_user.student_id)
-        current_user.phone = request.form.get('phone', current_user.phone)
+        email = request.form.get('email', current_user.email).strip()
+        real_name = request.form.get('real_name', current_user.real_name or '').strip()
+        student_id = request.form.get('student_id', current_user.student_id or '').strip()
+        phone = request.form.get('phone', current_user.phone or '').strip()
+        
+        valid, msg = validate_email(email)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.profile'))
+        
+        valid, msg = validate_real_name(real_name)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.profile'))
+        
+        valid, msg = validate_student_id(student_id)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.profile'))
+        
+        valid, msg = validate_phone(phone)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('auth.profile'))
+        
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user and existing_user.id != current_user.id:
+            flash('该邮箱已被其他用户使用！', 'danger')
+            return redirect(url_for('auth.profile'))
+        
+        current_user.email = email
+        current_user.real_name = real_name if real_name else None
+        current_user.student_id = student_id if student_id else None
+        current_user.phone = phone if phone else None
         
         new_password = request.form.get('new_password')
         if new_password:

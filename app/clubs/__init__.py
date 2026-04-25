@@ -3,6 +3,12 @@ from flask_login import login_required, current_user
 from datetime import datetime
 from app import db
 from app.models import Club, Membership, Announcement, Recruitment
+from app.security import (
+    validate_club_name, validate_club_category, validate_club_description,
+    validate_announcement_title, validate_announcement_content,
+    validate_recruitment_title, validate_recruitment_text,
+    sanitize_text
+)
 
 clubs = Blueprint('clubs', __name__)
 
@@ -36,9 +42,26 @@ def list():
 @login_required
 def create():
     if request.method == 'POST':
-        name = request.form.get('name')
-        description = request.form.get('description')
-        category = request.form.get('category')
+        name = request.form.get('name', '').strip()
+        description = request.form.get('description', '').strip()
+        category = request.form.get('category', '').strip()
+        
+        valid, msg = validate_club_name(name)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create'))
+        
+        valid, msg = validate_club_category(category)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create'))
+        
+        valid, msg = validate_club_description(description)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create'))
+        
+        description = sanitize_text(description)
         
         existing_club = Club.query.filter_by(name=name).first()
         if existing_club:
@@ -47,8 +70,8 @@ def create():
         
         new_club = Club(
             name=name,
-            description=description,
-            category=category,
+            description=description if description else None,
+            category=category if category else None,
             president_id=current_user.id
         )
         
@@ -119,9 +142,21 @@ def create_announcement(club_id):
         abort(403)
     
     if request.method == 'POST':
-        title = request.form.get('title')
-        content = request.form.get('content')
+        title = request.form.get('title', '').strip()
+        content = request.form.get('content', '').strip()
         is_pinned = request.form.get('is_pinned') == 'on'
+        
+        valid, msg = validate_announcement_title(title)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_announcement', club_id=club_id))
+        
+        valid, msg = validate_announcement_content(content)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_announcement', club_id=club_id))
+        
+        content = sanitize_text(content)
         
         announcement = Announcement(
             title=title,
@@ -163,22 +198,46 @@ def create_recruitment(club_id):
         abort(403)
     
     if request.method == 'POST':
-        title = request.form.get('title')
-        description = request.form.get('description')
-        requirements = request.form.get('requirements')
-        positions = request.form.get('positions')
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        requirements = request.form.get('requirements', '').strip()
+        positions = request.form.get('positions', '').strip()
         
         start_date_str = request.form.get('start_date')
         end_date_str = request.form.get('end_date')
+        
+        valid, msg = validate_recruitment_title(title)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_recruitment', club_id=club_id))
+        
+        valid, msg = validate_recruitment_text(description)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_recruitment', club_id=club_id))
+        
+        valid, msg = validate_recruitment_text(requirements)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_recruitment', club_id=club_id))
+        
+        valid, msg = validate_recruitment_text(positions)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('clubs.create_recruitment', club_id=club_id))
+        
+        description = sanitize_text(description)
+        requirements = sanitize_text(requirements)
+        positions = sanitize_text(positions)
         
         start_date = datetime.strptime(start_date_str, '%Y-%m-%d') if start_date_str else datetime.utcnow()
         end_date = datetime.strptime(end_date_str, '%Y-%m-%d') if end_date_str else None
         
         recruitment = Recruitment(
             title=title,
-            description=description,
-            requirements=requirements,
-            positions=positions,
+            description=description if description else None,
+            requirements=requirements if requirements else None,
+            positions=positions if positions else None,
             club_id=club_id,
             author_id=current_user.id,
             start_date=start_date,

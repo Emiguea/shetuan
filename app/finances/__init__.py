@@ -1,9 +1,14 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, jsonify
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
-from datetime import datetime, date, timedelta
+from datetime import datetime, timedelta
 from sqlalchemy import func
 from app import db
 from app.models import Club, Expense, Budget
+from app.security import (
+    validate_expense_description, validate_expense_category, validate_amount,
+    validate_budget_title, validate_budget_text, validate_budget_comments,
+    sanitize_text
+)
 
 finances = Blueprint('finances', __name__)
 
@@ -120,17 +125,28 @@ def create_expense(club_id):
     if request.method == 'POST':
         expense_type = request.form.get('type')
         amount = request.form.get('amount')
-        description = request.form.get('description')
-        category = request.form.get('category')
+        description = request.form.get('description', '').strip()
+        category = request.form.get('category', '').strip()
         date_str = request.form.get('date')
         
-        try:
-            amount = float(amount)
-            if amount <= 0:
-                raise ValueError('金额必须大于0')
-        except (ValueError, TypeError):
-            flash('请输入有效的金额。', 'danger')
+        valid, msg = validate_amount(amount)
+        if not valid:
+            flash(msg, 'danger')
             return redirect(url_for('finances.create_expense', club_id=club_id))
+        
+        valid, msg = validate_expense_description(description)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('finances.create_expense', club_id=club_id))
+        
+        valid, msg = validate_expense_category(category)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('finances.create_expense', club_id=club_id))
+        
+        amount = float(amount)
+        description = sanitize_text(description)
+        category = sanitize_text(category)
         
         try:
             expense_date = datetime.strptime(date_str, '%Y-%m-%d') if date_str else datetime.utcnow()
@@ -146,8 +162,8 @@ def create_expense(club_id):
             club_id=club_id,
             type=expense_type,
             amount=amount,
-            description=description,
-            category=category,
+            description=description if description else None,
+            category=category if category else None,
             date=expense_date,
             recorded_by=current_user.id
         )
@@ -192,25 +208,41 @@ def create_budget(club_id):
         abort(403)
     
     if request.method == 'POST':
-        title = request.form.get('title')
-        description = request.form.get('description')
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
         total_amount = request.form.get('total_amount')
-        items = request.form.get('items')
+        items = request.form.get('items', '').strip()
         
-        try:
-            total_amount = float(total_amount)
-            if total_amount <= 0:
-                raise ValueError('金额必须大于0')
-        except (ValueError, TypeError):
-            flash('请输入有效的预算金额。', 'danger')
+        valid, msg = validate_budget_title(title)
+        if not valid:
+            flash(msg, 'danger')
             return redirect(url_for('finances.create_budget', club_id=club_id))
+        
+        valid, msg = validate_budget_text(description)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('finances.create_budget', club_id=club_id))
+        
+        valid, msg = validate_amount(total_amount)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('finances.create_budget', club_id=club_id))
+        
+        valid, msg = validate_budget_text(items)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('finances.create_budget', club_id=club_id))
+        
+        total_amount = float(total_amount)
+        description = sanitize_text(description)
+        items = sanitize_text(items)
         
         budget = Budget(
             club_id=club_id,
             title=title,
-            description=description,
+            description=description if description else None,
             total_amount=total_amount,
-            items=items,
+            items=items if items else None,
             submitted_by_id=current_user.id
         )
         
@@ -236,12 +268,19 @@ def approve_budget(club_id, budget_id):
     if budget.club_id != club_id or budget.status != 'pending':
         abort(400)
     
-    comments = request.form.get('comments', '')
+    comments = request.form.get('comments', '').strip()
+    
+    valid, msg = validate_budget_comments(comments)
+    if not valid:
+        flash(msg, 'danger')
+        return redirect(url_for('finances.budgets', club_id=club_id))
+    
+    comments = sanitize_text(comments)
     
     budget.status = 'approved'
     budget.approver_id = current_user.id
     budget.approved_at = datetime.utcnow()
-    budget.comments = comments
+    budget.comments = comments if comments else None
     
     db.session.commit()
     
@@ -261,12 +300,19 @@ def reject_budget(club_id, budget_id):
     if budget.club_id != club_id or budget.status != 'pending':
         abort(400)
     
-    comments = request.form.get('comments', '')
+    comments = request.form.get('comments', '').strip()
+    
+    valid, msg = validate_budget_comments(comments)
+    if not valid:
+        flash(msg, 'danger')
+        return redirect(url_for('finances.budgets', club_id=club_id))
+    
+    comments = sanitize_text(comments)
     
     budget.status = 'rejected'
     budget.approver_id = current_user.id
     budget.approved_at = datetime.utcnow()
-    budget.comments = comments
+    budget.comments = comments if comments else None
     
     db.session.commit()
     

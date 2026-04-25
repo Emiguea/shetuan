@@ -3,6 +3,11 @@ from flask_login import login_required, current_user
 from datetime import datetime
 from app import db
 from app.models import Club, Event, EventRegistration, User, Membership
+from app.security import (
+    validate_event_title, validate_event_location, validate_event_description,
+    validate_event_results, validate_max_participants,
+    sanitize_text
+)
 
 events = Blueprint('events', __name__)
 
@@ -41,13 +46,36 @@ def create(club_id):
         abort(403)
     
     if request.method == 'POST':
-        title = request.form.get('title')
-        description = request.form.get('description')
-        location = request.form.get('location')
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        location = request.form.get('location', '').strip()
         max_participants = request.form.get('max_participants')
         start_time_str = request.form.get('start_time')
         end_time_str = request.form.get('end_time')
         registration_deadline_str = request.form.get('registration_deadline')
+        
+        valid, msg = validate_event_title(title)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('events.create', club_id=club_id))
+        
+        valid, msg = validate_event_location(location)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('events.create', club_id=club_id))
+        
+        valid, msg = validate_event_description(description)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('events.create', club_id=club_id))
+        
+        valid, msg = validate_max_participants(max_participants)
+        if not valid:
+            flash(msg, 'danger')
+            return redirect(url_for('events.create', club_id=club_id))
+        
+        description = sanitize_text(description)
+        location = sanitize_text(location)
         
         try:
             start_time = datetime.strptime(start_time_str, '%Y-%m-%dT%H:%M') if start_time_str else None
@@ -59,11 +87,11 @@ def create(club_id):
         
         event = Event(
             title=title,
-            description=description,
-            location=location,
+            description=description if description else None,
+            location=location if location else None,
             club_id=club_id,
             organizer_id=current_user.id,
-            max_participants=int(max_participants) if max_participants else None,
+            max_participants=int(max_participants) if max_participants and max_participants.strip() else None,
             start_time=start_time,
             end_time=end_time,
             registration_deadline=registration_deadline
@@ -237,8 +265,16 @@ def submit_results(club_id, event_id):
     if event.club_id != club_id:
         abort(404)
     
-    results = request.form.get('results')
-    event.results = results
+    results = request.form.get('results', '').strip()
+    
+    valid, msg = validate_event_results(results)
+    if not valid:
+        flash(msg, 'danger')
+        return redirect(url_for('events.detail', club_id=club_id, event_id=event_id))
+    
+    results = sanitize_text(results)
+    
+    event.results = results if results else None
     event.status = 'completed'
     
     db.session.commit()
