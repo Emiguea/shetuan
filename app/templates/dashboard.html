@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}控制台 - 学生社团管理平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h1 class="h3">
+            <i class="bi bi-speedometer2"></i> 控制台
+        </h1>
+        <p class="text-muted">欢迎回来，{{ current_user.real_name or current_user.username }}！</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-primary text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">我的社团</p>
+                        <h2 class="mb-0">{{ user_clubs|length }}</h2>
+                    </div>
+                    <i class="bi bi-building" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-success text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">近期公告</p>
+                        <h2 class="mb-0">{{ recent_announcements|length }}</h2>
+                    </div>
+                    <i class="bi bi-megaphone-fill" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-warning text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">即将活动</p>
+                        <h2 class="mb-0">{{ upcoming_events|length }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-event-fill" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-info text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">快捷操作</p>
+                        <h2 class="mb-0"><a href="{{ url_for('clubs.create') }}" class="text-white text-decoration-none">+</a></h2>
+                    </div>
+                    <i class="bi bi-plus-circle" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-megaphone text-primary"></i> 近期公告
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_announcements %}
+                <div class="list-group list-group-flush">
+                    {% for announcement in recent_announcements %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                            <h6 class="mb-1">
+                                {% if announcement.is_pinned %}
+                                <i class="bi bi-pin-fill text-danger"></i>
+                                {% endif %}
+                                {{ announcement.title }}
+                            </h6>
+                            <p class="text-muted small mb-0">
+                                来自: {{ announcement.club.name }}
+                                <span class="ms-2">
+                                    <i class="bi bi-clock"></i> {{ announcement.created_at.strftime('%Y-%m-%d') }}
+                                </span>
+                            </p>
+                            </div>
+                            <a href="{{ url_for('clubs.announcements', club_id=announcement.club_id) }}" class="btn btn-sm btn-outline-primary">
+                                查看
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                    <br>暂无公告
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card card-shadow">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar-event text-success"></i> 即将举行的活动
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_events %}
+                <div class="list-group list-group-flush">
+                    {% for event in upcoming_events %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ event.title }}</h6>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-geo-alt"></i> {{ event.location or '待定' }}
+                                </p>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-clock"></i> {{ event.start_time.strftime('%Y-%m-%d %H:%M') if event.start_time else '待定' }}
+                                </p>
+                            </div>
+                            <a href="{{ url_for('events.detail', club_id=event.club_id, event_id=event.id) }}" class="btn btn-sm btn-outline-success">
+                                详情
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-calendar-x" style="font-size: 48px;"></i>
+                    <br>暂无即将举行的活动
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-building text-primary"></i> 我的社团
+                </h5>
+                <a href="{{ url_for('clubs.create') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> 创建社团
+                </a>
+            </div>
+            <div class="card-body">
+                {% if user_clubs %}
+                <div class="row">
+                    {% for membership in user_clubs %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-building"></i> {{ membership.club.name }}
+                                </h6>
+                                <p class="card-text">
+                                    <span class="badge 
+                                        {% if membership.role == 'president' %}bg-danger
+                                        {% elif membership.role == 'admin' %}bg-warning
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ membership.role }}
+                                    </span>
+                                </p>
+                                <a href="{{ url_for('clubs.detail', club_id=membership.club_id) }}" class="btn btn-sm btn-outline-primary">
+                                    进入社团
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-building" style="font-size: 48px;"></i>
+                    <br>您还没有加入任何社团
+                    <br>
+                    <a href="{{ url_for('clubs.list') }}" class="btn btn-sm btn-primary mt-2">
+                        浏览社团
+                    </a>
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

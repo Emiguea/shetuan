@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}财务管理 - {{ club.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.list') }}">社团列表</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('clubs.detail', club_id=club.id) }}">{{ club.name }}</a></li>
+                <li class="breadcrumb-item active">财务管理</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-primary text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">总收入</p>
+                        <h2 class="mb-0">¥{{ "%.2f"|format(total_income) }}</h2>
+                    </div>
+                    <i class="bi bi-arrow-up-circle" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-danger text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">总支出</p>
+                        <h2 class="mb-0">¥{{ "%.2f"|format(total_expense) }}</h2>
+                    </div>
+                    <i class="bi bi-arrow-down-circle" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card 
+            {% if balance >= 0 %}bg-gradient-success{% else %}bg-gradient-warning{% endif %} text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">结余</p>
+                        <h2 class="mb-0">¥{{ "%.2f"|format(balance) }}</h2>
+                    </div>
+                    <i class="bi bi-wallet2" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-gradient-info text-white card-shadow h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1">本月收支</p>
+                        <p class="mb-0">
+                            <span class="text-success">+¥{{ "%.2f"|format(monthly_income) }}</span>
+                            <span class="ms-2 text-danger">-¥{{ "%.2f"|format(monthly_expense) }}</span>
+                        </p>
+                    </div>
+                    <i class="bi bi-bar-chart" style="font-size: 40px; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-receipt text-primary"></i> 近期收支记录
+                </h5>
+                <div class="btn-group">
+                    <a href="{{ url_for('finances.expenses', club_id=club.id) }}" class="btn btn-sm btn-outline-primary">
+                        全部记录
+                    </a>
+                    {% if user_role == 'president' or user_role == 'admin' %}
+                    <a href="{{ url_for('finances.create_expense', club_id=club.id) }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus"></i> 添加
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_expenses %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th>金额</th>
+                                <th>描述</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in recent_expenses %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%Y-%m-%d') if expense.date else '-' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if expense.type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                        {% if expense.type == 'income' %}收入{% else %}支出{% endif %}
+                                    </span>
+                                </td>
+                                <td class="{% if expense.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                                    {% if expense.type == 'income' %}+{% else %}-{% endif %}¥{{ "%.2f"|format(expense.amount) }}
+                                </td>
+                                <td>{{ expense.description or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无收支记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-file-earmark-text text-warning"></i> 待审批预算
+                </h5>
+                <div class="btn-group">
+                    <a href="{{ url_for('finances.budgets', club_id=club.id) }}" class="btn btn-sm btn-outline-primary">
+                        全部预算
+                    </a>
+                    {% if user_role == 'president' or user_role == 'admin' %}
+                    <a href="{{ url_for('finances.create_budget', club_id=club.id) }}" class="btn btn-sm btn-warning">
+                        <i class="bi bi-plus"></i> 申请
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                {% if pending_budgets %}
+                <div class="list-group list-group-flush">
+                    {% for budget in pending_budgets %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ budget.title }}</h6>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-person-circle"></i> {{ budget.submitted_by.real_name or budget.submitted_by.username }}
+                                    <span class="ms-2">
+                                        <i class="bi bi-cash"></i> ¥{{ "%.2f"|format(budget.total_amount) }}
+                                    </span>
+                                </p>
+                            </div>
+                            {% if user_role == 'president' %}
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#approveModal{{ budget.id }}">
+                                    批准
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#rejectModal{{ budget.id }}">
+                                    拒绝
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if user_role == 'president' %}
+                    <div class="modal fade" id="approveModal{{ budget.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="{{ url_for('finances.approve_budget', club_id=club.id, budget_id=budget.id) }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">批准预算</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>确定要批准这个预算申请吗？</p>
+                                        <div class="mb-3">
+                                            <label for="comments{{ budget.id }}" class="form-label">备注（可选）</label>
+                                            <textarea class="form-control" id="comments{{ budget.id }}" name="comments" rows="2"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-success">批准</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="rejectModal{{ budget.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="{{ url_for('finances.reject_budget', club_id=club.id, budget_id=budget.id) }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">拒绝预算</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>确定要拒绝这个预算申请吗？</p>
+                                        <div class="mb-3">
+                                            <label for="rejectComments{{ budget.id }}" class="form-label">拒绝原因</label>
+                                            <textarea class="form-control" id="rejectComments{{ budget.id }}" name="comments" rows="2" required></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-danger">拒绝</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无待审批的预算</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-shadow">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up text-success"></i> 财务报表
+                </h5>
+                <a href="{{ url_for('finances.reports', club_id=club.id) }}" class="btn btn-sm btn-outline-success">
+                    查看详细报表
+                </a>
+            </div>
+            <div class="card-body">
+                <p class="text-muted text-center py-3">
+                    <i class="bi bi-bar-chart-line" style="font-size: 48px;"></i>
+                    <br>点击"查看详细报表"查看完整的财务统计和分析
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
